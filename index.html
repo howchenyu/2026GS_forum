@@ -206,6 +206,7 @@
       width: var(--w);
       background: var(--c);
       border-radius: inherit;
+      transition: filter 160ms ease, transform 160ms ease;
     }
 
     .bar-value {
@@ -213,6 +214,40 @@
       font-size: 13px;
       text-align: right;
       white-space: nowrap;
+    }
+
+    .bar-row,
+    .legend-row,
+    .combo-row,
+    .matrix .metric,
+    .heat-table td,
+    .donut-segment {
+      cursor: help;
+    }
+
+    .bar-row,
+    .combo-row,
+    .matrix .metric,
+    .heat-table td {
+      transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .bar-row:hover .fill,
+    .bar-row.is-hovered .fill,
+    .combo-row:hover .mini-track > span,
+    .combo-row.is-hovered .mini-track > span,
+    .heat-table td:hover .fill,
+    .heat-table td.is-hovered .fill {
+      filter: brightness(1.08) saturate(1.18);
+    }
+
+    .bar-row:hover,
+    .bar-row.is-hovered,
+    .combo-row:hover,
+    .combo-row.is-hovered,
+    .heat-table td:hover,
+    .heat-table td.is-hovered {
+      background: rgba(15, 118, 110, 0.05);
     }
 
     .summary-strip {
@@ -258,6 +293,18 @@
     .donut {
       width: 210px;
       height: 210px;
+    }
+
+    .donut-segment {
+      outline: none;
+      transition: opacity 160ms ease, stroke-width 160ms ease;
+    }
+
+    .donut-segment:hover,
+    .donut-segment.is-hovered,
+    .donut-segment:focus-visible {
+      opacity: 0.88;
+      stroke-width: 9.5;
     }
 
     .legend {
@@ -346,6 +393,13 @@
     .matrix .metric strong {
       font-size: 18px;
       line-height: 1;
+    }
+
+    .matrix .metric:hover,
+    .matrix .metric.is-hovered,
+    .matrix .metric:focus-visible {
+      box-shadow: inset 0 0 0 2px rgba(15, 118, 110, 0.25);
+      transform: translateY(-1px);
     }
 
     .matrix .muted {
@@ -443,6 +497,32 @@
 
     .cellbar .track {
       height: 7px;
+    }
+
+    .hover-tooltip {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 1000;
+      max-width: min(320px, calc(100vw - 24px));
+      padding: 10px 12px;
+      border: 1px solid rgba(31, 41, 51, 0.18);
+      border-radius: 8px;
+      background: rgba(31, 41, 51, 0.96);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-line;
+      box-shadow: 0 12px 34px rgba(24, 35, 43, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+
+    .hover-tooltip.show {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     .insights {
@@ -801,22 +881,32 @@
     ];
 
     const segmentTopics = [
-      { segment: "地政機關", size: 72, values: { LAND: 97.2, MAP: 51.4, ENG: 9.7, SOC: 9.7 } },
-      { segment: "公用事業/公股事業", size: 33, values: { LAND: 33.3, MAP: 60.6, ENG: 69.7, SOC: 21.2 } },
-      { segment: "其他政府機關", size: 33, values: { LAND: 45.5, MAP: 72.7, ENG: 48.5, SOC: 24.2 } },
-      { segment: "民間公司/公會", size: 20, values: { LAND: 50.0, MAP: 80.0, ENG: 75.0, SOC: 50.0 } },
-      { segment: "住宅/都發公部門", size: 10, values: { LAND: 10.0, MAP: 50.0, ENG: 10.0, SOC: 100.0 } },
-      { segment: "學研/研究單位", size: 6, values: { LAND: 33.3, MAP: 66.7, ENG: 50.0, SOC: 33.3 } }
+      { segment: "地政機關", size: 72, values: { LAND: 97.2, MAP: 51.4, ENG: 9.7, SOC: 9.7 }, counts: { LAND: 70, MAP: 37, ENG: 7, SOC: 7 } },
+      { segment: "公用事業/公股事業", size: 33, values: { LAND: 33.3, MAP: 60.6, ENG: 69.7, SOC: 21.2 }, counts: { LAND: 11, MAP: 20, ENG: 23, SOC: 7 } },
+      { segment: "其他政府機關", size: 33, values: { LAND: 45.5, MAP: 72.7, ENG: 48.5, SOC: 24.2 }, counts: { LAND: 15, MAP: 24, ENG: 16, SOC: 8 } },
+      { segment: "民間公司/公會", size: 20, values: { LAND: 50.0, MAP: 80.0, ENG: 75.0, SOC: 50.0 }, counts: { LAND: 10, MAP: 16, ENG: 15, SOC: 10 } },
+      { segment: "住宅/都發公部門", size: 10, values: { LAND: 10.0, MAP: 50.0, ENG: 10.0, SOC: 100.0 }, counts: { LAND: 1, MAP: 5, ENG: 1, SOC: 10 } },
+      { segment: "學研/研究單位", size: 6, values: { LAND: 33.3, MAP: 66.7, ENG: 50.0, SOC: 33.3 }, counts: { LAND: 2, MAP: 4, ENG: 3, SOC: 2 } }
     ];
 
     function pctText(value) {
       return `${value.toFixed(1)}%`;
     }
 
+    function escapeAttr(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
     function renderTopicBars() {
       const el = document.getElementById("topicBars");
       el.innerHTML = topics.map(topic => `
-        <div class="bar-row">
+        <div class="bar-row" tabindex="0" data-tooltip="${escapeAttr(`${topic.label}
+${topic.count} 人，占有效報名 ${pctText(topic.pct)}
+有效報名總數：${total} 人`)}">
           <div class="bar-label">${topic.label}</div>
           <div class="track"><div class="fill" style="--w:${topic.pct}%; --c:${topic.color};"></div></div>
           <div class="bar-value">${topic.count} / ${pctText(topic.pct)}</div>
@@ -844,7 +934,9 @@
         const sweep = seg.count / total * 360;
         const path = donutArc(21, 21, 15.5, angle, angle + sweep);
         angle += sweep;
-        return `<path d="${path}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-linecap="butt"></path>`;
+        const tip = `${seg.label}
+${seg.count} 人，占有效報名 ${pctText(seg.count / total * 100)}`;
+        return `<path class="donut-segment" tabindex="0" data-tooltip="${escapeAttr(tip)}" aria-label="${escapeAttr(tip)}" d="${path}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-linecap="butt"></path>`;
       }).join("");
       svg.innerHTML = `
         <circle cx="21" cy="21" r="15.5" fill="none" stroke="#edf0eb" stroke-width="8"></circle>
@@ -853,7 +945,8 @@
         <text x="21" y="25" text-anchor="middle" font-size="2.8" fill="#667085">有效報名</text>
       `;
       legend.innerHTML = segments.map(seg => `
-        <div class="legend-row">
+        <div class="legend-row" tabindex="0" data-tooltip="${escapeAttr(`${seg.label}
+${seg.count} 人，占有效報名 ${pctText(seg.count / total * 100)}`)}">
           <span class="swatch" style="--c:${seg.color};"></span>
           <span>${seg.label}</span>
           <strong>${seg.count} / ${pctText(seg.count / total * 100)}</strong>
@@ -871,12 +964,20 @@
         cells.push(`<div class="rowhead">${labelByKey[row]}</div>`);
         order.forEach(col => {
           if (row === col) {
-            cells.push(`<div class="metric" data-level="low"><strong>${countByKey[row]}</strong><span class="muted">單題總數</span></div>`);
+            const tip = `${labelByKey[row]}
+選擇人數：${countByKey[row]} 人
+占有效報名 ${pctText(countByKey[row] / total * 100)}`;
+            cells.push(`<div class="metric" data-level="low" tabindex="0" data-tooltip="${escapeAttr(tip)}"><strong>${countByKey[row]}</strong><span class="muted">單題總數</span></div>`);
           } else {
             const count = pairCounts[row][col];
             const pct = count / countByKey[row] * 100;
+            const reversePct = count / countByKey[col] * 100;
             const level = pct >= 60 ? "high" : pct >= 40 ? "mid" : "low";
-            cells.push(`<div class="metric" data-level="${level}"><strong>${count}</strong><span class="muted">佔${labelByKey[row]} ${pctText(pct)}</span></div>`);
+            const tip = `同時選擇：${labelByKey[row]} + ${labelByKey[col]}
+交集人數：${count} 人
+占 ${labelByKey[row]} 受眾：${pctText(pct)}
+占 ${labelByKey[col]} 受眾：${pctText(reversePct)}`;
+            cells.push(`<div class="metric" data-level="${level}" tabindex="0" data-tooltip="${escapeAttr(tip)}"><strong>${count}</strong><span class="muted">佔${labelByKey[row]} ${pctText(pct)}</span></div>`);
           }
         });
       });
@@ -886,7 +987,8 @@
     function renderCombos() {
       const max = Math.max(...combos.map(item => item.count));
       document.getElementById("comboList").innerHTML = combos.map(item => `
-        <div class="combo-row">
+        <div class="combo-row" tabindex="0" data-tooltip="${escapeAttr(`${item.label}
+${item.count} 人，占有效報名 ${pctText(item.count / total * 100)}`)}">
           <div class="combo-name">${item.label}</div>
           <div class="combo-count">${item.count}</div>
           <div class="mini-track"><span style="--w:${item.count / max * 100}%;"></span></div>
@@ -896,7 +998,9 @@
 
     function renderConditional() {
       document.getElementById("conditionalList").innerHTML = conditional.map(item => `
-        <div class="combo-row">
+        <div class="combo-row" tabindex="0" data-tooltip="${escapeAttr(`${item.label}
+${item.count} 人
+條件比例：${pctText(item.pct)}`)}">
           <div class="combo-name">${item.label}</div>
           <div class="combo-count">${pctText(item.pct)}</div>
           <div class="mini-track"><span style="--w:${item.pct}%; background:${item.color};"></span></div>
@@ -910,8 +1014,12 @@
       const rows = segmentTopics.map(row => {
         const cells = topics.map(topic => {
           const value = row.values[topic.key];
+          const count = row.counts[topic.key];
+          const tip = `${row.segment} × ${topic.label}
+${count} / ${row.size} 人
+群內命中率：${pctText(value)}`;
           return `
-            <td>
+            <td tabindex="0" data-tooltip="${escapeAttr(tip)}">
               <div class="cellbar">
                 <strong>${pctText(value)}</strong>
                 <div class="track"><div class="fill" style="--w:${value}%; --c:${topic.color};"></div></div>
@@ -924,12 +1032,69 @@
       el.innerHTML = `<thead><tr><th>單位類型</th>${headers}</tr></thead><tbody>${rows}</tbody>`;
     }
 
+    function positionTooltip(event, tooltip) {
+      const gap = 14;
+      let left = event.clientX + gap;
+      let top = event.clientY + gap;
+      const width = tooltip.offsetWidth;
+      const height = tooltip.offsetHeight;
+
+      if (left + width > window.innerWidth - 12) {
+        left = event.clientX - width - gap;
+      }
+      if (top + height > window.innerHeight - 12) {
+        top = event.clientY - height - gap;
+      }
+
+      tooltip.style.left = `${Math.max(12, left)}px`;
+      tooltip.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function setupTooltips() {
+      const tooltip = document.createElement("div");
+      tooltip.className = "hover-tooltip";
+      document.body.appendChild(tooltip);
+
+      document.querySelectorAll("[data-tooltip]").forEach(target => {
+        target.addEventListener("mouseenter", event => {
+          tooltip.textContent = target.dataset.tooltip;
+          tooltip.classList.add("show");
+          target.classList.add("is-hovered");
+          positionTooltip(event, tooltip);
+        });
+
+        target.addEventListener("mousemove", event => {
+          positionTooltip(event, tooltip);
+        });
+
+        target.addEventListener("mouseleave", () => {
+          tooltip.classList.remove("show");
+          target.classList.remove("is-hovered");
+        });
+
+        target.addEventListener("focus", () => {
+          tooltip.textContent = target.dataset.tooltip;
+          tooltip.classList.add("show");
+          target.classList.add("is-hovered");
+          const rect = target.getBoundingClientRect();
+          positionTooltip({ clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }, tooltip);
+        });
+
+        target.addEventListener("blur", () => {
+          tooltip.classList.remove("show");
+          target.classList.remove("is-hovered");
+        });
+      });
+    }
+
     renderTopicBars();
     renderDonut();
     renderPairMatrix();
     renderCombos();
     renderConditional();
     renderSegmentTopicTable();
+    setupTooltips();
   </script>
 </body>
 </html>
+
