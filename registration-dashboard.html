@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TGIS x 天思 GeoAI 產品技術論壇報名分析 Dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --panel: #ffffff;
+      --panel-alt: #fbfaf7;
+      --ink: #1f2933;
+      --muted: #667085;
+      --line: #d9ded8;
+      --teal: #0f766e;
+      --teal-soft: #d9f0ec;
+      --blue: #2f6f9f;
+      --blue-soft: #dbeafe;
+      --amber: #b7791f;
+      --amber-soft: #f5e7c2;
+      --coral: #c75b39;
+      --coral-soft: #f7ded5;
+      --green: #4f8a3b;
+      --green-soft: #e3efd9;
+      --shadow: 0 8px 26px rgba(24, 35, 43, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      letter-spacing: 0;
+    }
+
+    .page {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: end;
+      padding: 18px 0 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.25;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 520px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 20px 0 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi {
+      min-height: 132px;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+    }
+
+    .kpi .label,
+    .section-label {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .kpi .value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .kpi .note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .accent-teal { color: var(--teal); }
+    .accent-blue { color: var(--blue); }
+    .accent-amber { color: var(--amber); }
+    .accent-coral { color: var(--coral); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .section {
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+      font-weight: 720;
+    }
+
+    .section-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .topic-bars {
+      display: grid;
+      gap: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 116px minmax(0, 1fr) 86px;
+      gap: 10px;
+      align-items: center;
+      min-height: 38px;
+    }
+
+    .bar-label {
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+
+    .track {
+      height: 14px;
+      border-radius: 999px;
+      background: #edf0eb;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: var(--w);
+      background: var(--c);
+      border-radius: inherit;
+    }
+
+    .bar-value {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 18px;
+    }
+
+    .summary-cell {
+      background: var(--panel-alt);
+      padding: 12px;
+      border-right: 1px solid var(--line);
+      min-height: 78px;
+    }
+
+    .summary-cell:last-child {
+      border-right: 0;
+    }
+
+    .summary-cell strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1.1;
+      margin-bottom: 5px;
+    }
+
+    .summary-cell span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .donut-wrap {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .donut {
+      width: 210px;
+      height: 210px;
+    }
+
+    .legend {
+      display: grid;
+      gap: 9px;
+    }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: center;
+      font-size: 13px;
+      min-height: 24px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--c);
+    }
+
+    .legend-row span:nth-child(2) {
+      overflow-wrap: anywhere;
+    }
+
+    .legend-row strong {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: 110px repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .matrix > div {
+      min-height: 60px;
+      padding: 10px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .matrix > div:nth-child(5n) {
+      border-right: 0;
+    }
+
+    .matrix > div:nth-last-child(-n+5) {
+      border-bottom: 0;
+    }
+
+    .matrix .head,
+    .matrix .rowhead {
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .matrix .metric {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .matrix .metric[data-level="high"] {
+      background: var(--teal-soft);
+    }
+
+    .matrix .metric[data-level="mid"] {
+      background: var(--blue-soft);
+    }
+
+    .matrix .metric[data-level="low"] {
+      background: #f3f5f0;
+    }
+
+    .matrix .metric strong {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .matrix .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .combo-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .combo-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 54px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .combo-name {
+      min-width: 0;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .combo-count {
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .mini-track {
+      grid-column: 1 / -1;
+      height: 8px;
+      background: #edf0eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: -5px;
+    }
+
+    .mini-track > span {
+      display: block;
+      height: 100%;
+      width: var(--w);
+      background: var(--teal);
+      border-radius: inherit;
+    }
+
+    .heat-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    .heat-table th,
+    .heat-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .heat-table th:last-child,
+    .heat-table td:last-child {
+      border-right: 0;
+    }
+
+    .heat-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .heat-table th {
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-weight: 680;
+    }
+
+    .cellbar {
+      display: grid;
+      gap: 5px;
+    }
+
+    .cellbar strong {
+      font-size: 13px;
+    }
+
+    .cellbar .track {
+      height: 7px;
+    }
+
+    .insights {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .insight {
+      padding: 16px;
+      min-height: 160px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .insight .tag {
+      width: fit-content;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--color);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .insight h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .insight p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .recommendations {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .rec {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-alt);
+    }
+
+    .rec h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .rec p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .footnote {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 980px) {
+      header,
+      .grid,
+      .donut-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .meta {
+        justify-content: flex-start;
+      }
+
+      .kpis,
+      .insights,
+      .recommendations,
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .summary-cell:nth-child(2) {
+        border-right: 0;
+      }
+
+      .summary-cell:nth-child(-n+2) {
+        border-bottom: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100% - 20px, 1280px);
+        padding-top: 12px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .kpis,
+      .insights,
+      .recommendations,
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 92px minmax(0, 1fr) 72px;
+      }
+
+      .matrix {
+        grid-template-columns: 82px repeat(4, minmax(82px, 1fr));
+        overflow-x: auto;
+      }
+
+      .wide-scroll {
+        overflow-x: auto;
+      }
+
+      .heat-table {
+        min-width: 760px;
+      }
+
+      .donut {
+        width: 190px;
+        height: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <h1>TGIS x 天思 GeoAI 產品技術論壇報名分析</h1>
+        <div class="subtitle">以有效報名 174 筆為主口徑，排除 2 筆已取消報名；分析主題重疊、受眾組成與後續商業跟進方向。</div>
+      </div>
+      <div class="meta">
+        <span class="pill">資料來源：表單回覆 1</span>
+        <span class="pill">原始填答：176</span>
+        <span class="pill">有效報名：174</span>
+        <span class="pill">四大主題分析</span>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <article class="card kpi">
+        <div class="label">有效報名</div>
+        <div class="value accent-teal">174</div>
+        <div class="note">排除已取消報名 2 筆</div>
+      </article>
+      <article class="card kpi">
+        <div class="label">選 2 個以上主題</div>
+        <div class="value accent-blue">100</div>
+        <div class="note">57.5% 顯示跨域需求明顯</div>
+      </article>
+      <article class="card kpi">
+        <div class="label">四個主題都選</div>
+        <div class="value accent-amber">19</div>
+        <div class="note">10.9% 是高潛力整合型線索</div>
+      </article>
+      <article class="card kpi">
+        <div class="label">廣義公部門與公用事業</div>
+        <div class="value accent-coral">154</div>
+        <div class="note">88.5% 為主要客群基底</div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card section">
+        <div class="section-head">
+          <div>
+            <h2>主題熱度</h2>
+            <p>地政與圖台是雙核心；工程是第二成長線；社宅較窄但需求集中。</p>
+          </div>
+          <div class="section-label">有效報名佔比</div>
+        </div>
+        <div class="topic-bars" id="topicBars"></div>
+        <div class="summary-strip">
+          <div class="summary-cell"><strong>71</strong><span>只選 1 個主題</span></div>
+          <div class="summary-cell"><strong>66</strong><span>選 2 個主題</span></div>
+          <div class="summary-cell"><strong>15</strong><span>選 3 個主題</span></div>
+          <div class="summary-cell"><strong>19</strong><span>選 4 個主題</span></div>
+        </div>
+      </article>
+
+      <article class="card section">
+        <div class="section-head">
+          <div>
+            <h2>單位組成</h2>
+            <p>地政系統量體最大，公用事業與其他政府機關構成第二層市場。</p>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 42 42" aria-label="單位組成圖" id="donut"></svg>
+          <div class="legend" id="segmentLegend"></div>
+        </div>
+      </article>
+
+      <article class="card section wide">
+        <div class="section-head">
+          <div>
+            <h2>主題重疊關係</h2>
+            <p>圖台是跨主題樞紐；工程與社宅受眾也高度伴隨圖台需求。</p>
+          </div>
+          <div class="section-label">格內為交集人數</div>
+        </div>
+        <div class="matrix" id="pairMatrix"></div>
+      </article>
+
+      <article class="card section">
+        <div class="section-head">
+          <div>
+            <h2>主要共選組合</h2>
+            <p>最大組合是「圖台 + 地政」，其次是四主題全選。</p>
+          </div>
+        </div>
+        <div class="combo-list" id="comboList"></div>
+      </article>
+
+      <article class="card section">
+        <div class="section-head">
+          <div>
+            <h2>條件共選訊號</h2>
+            <p>當受眾已選某主題時，最常一起選哪些主題。</p>
+          </div>
+        </div>
+        <div class="combo-list" id="conditionalList"></div>
+      </article>
+
+      <article class="card section wide">
+        <div class="section-head">
+          <div>
+            <h2>主題 x 單位類型熱度</h2>
+            <p>用受眾群內命中率看需求聚焦度；不是單純人數排名。</p>
+          </div>
+        </div>
+        <div class="wide-scroll">
+          <table class="heat-table" id="segmentTopicTable"></table>
+        </div>
+      </article>
+
+      <article class="card section wide">
+        <div class="section-head">
+          <div>
+            <h2>商業洞察</h2>
+            <p>將報名組成轉成可執行的市場分群與跟進重點。</p>
+          </div>
+        </div>
+        <div class="insights">
+          <article class="insight" style="--soft: var(--teal-soft); --color: var(--teal);">
+            <span class="tag">核心市場</span>
+            <h3>地政 + 圖台是最大主軸</h3>
+            <p>地政機關 72 人中有 70 人選地政、37 人選圖台。標準化 demo 應聚焦地籍、登記、測量、圖資整合與文件一致性。</p>
+          </article>
+          <article class="insight" style="--soft: var(--blue-soft); --color: var(--blue);">
+            <span class="tag">專案線索</span>
+            <h3>工程族群高比例伴隨圖台</h3>
+            <p>工程主題 65 人中 46 人也選圖台，公用事業與工程單位明顯在看監造、巡檢、工安與決策端整合。</p>
+          </article>
+          <article class="insight" style="--soft: var(--amber-soft); --color: var(--amber);">
+            <span class="tag">垂直場景</span>
+            <h3>社宅量小但痛點很集中</h3>
+            <p>住宅/都發相關 10 人全數選社宅；應獨立包裝營運管理、修繕派工、巡檢、收租與 ERP 串接方案。</p>
+          </article>
+          <article class="insight" style="--soft: var(--coral-soft); --color: var(--coral);">
+            <span class="tag">合作夥伴</span>
+            <h3>民間與公會偏跨域整合</h3>
+            <p>民間/公會 20 人中 16 人選圖台、15 人選工程，且多主題比例高，適合作為 SI、顧問、通路或聯合提案對象。</p>
+          </article>
+        </div>
+      </article>
+
+      <article class="card section wide">
+        <div class="section-head">
+          <div>
+            <h2>建議跟進策略</h2>
+            <p>依主題與單位類型切分，比單純依頁簽名單更利於銷售節奏。</p>
+          </div>
+        </div>
+        <div class="recommendations">
+          <article class="rec">
+            <h3>地政核心名單</h3>
+            <p>優先跟進地政機關且選「地政 + 圖台」者，準備地政案例、資料治理、AI 比對與圖台工作流。</p>
+          </article>
+          <article class="rec">
+            <h3>工程/公用事業名單</h3>
+            <p>針對台電、自來水、鐵道、航空與建設單位，主打工程管理、現場回報、監造文件與 AI 輔助巡檢。</p>
+          </article>
+          <article class="rec">
+            <h3>社宅營運名單</h3>
+            <p>把社宅、都發、公會獨立成垂直商機，後續用營運管理與財務/派修串接需求做深度訪談。</p>
+          </article>
+        </div>
+        <div class="footnote">註：本 dashboard 僅使用單位、職稱與主題欄位進行彙總，不呈現姓名與 email。3 筆填答未命中四大標準主題，主要是自行填寫的 AI/工安/監造計畫應用。</div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const total = 174;
+    const topics = [
+      { key: "LAND", label: "地政", count: 109, pct: 62.6, color: "var(--teal)" },
+      { key: "MAP", label: "2D/3D 圖台", count: 106, pct: 60.9, color: "var(--blue)" },
+      { key: "ENG", label: "工程管理", count: 65, pct: 37.4, color: "var(--amber)" },
+      { key: "SOC", label: "社宅營運", count: 44, pct: 25.3, color: "var(--coral)" }
+    ];
+
+    const segments = [
+      { label: "地政機關", count: 72, color: "#0f766e" },
+      { label: "公用事業/公股事業", count: 33, color: "#2f6f9f" },
+      { label: "其他政府機關", count: 33, color: "#b7791f" },
+      { label: "民間公司/公會", count: 20, color: "#c75b39" },
+      { label: "住宅/都發公部門", count: 10, color: "#4f8a3b" },
+      { label: "學研/研究單位", count: 6, color: "#7a5c99" }
+    ];
+
+    const pairCounts = {
+      LAND: { MAP: 70, ENG: 28, SOC: 24 },
+      MAP: { LAND: 70, ENG: 46, SOC: 30 },
+      ENG: { LAND: 28, MAP: 46, SOC: 27 },
+      SOC: { LAND: 24, MAP: 30, ENG: 27 }
+    };
+
+    const conditional = [
+      { label: "選工程者也選圖台", count: 46, pct: 70.8, color: "var(--blue)" },
+      { label: "選社宅者也選圖台", count: 30, pct: 68.2, color: "var(--blue)" },
+      { label: "選圖台者也選地政", count: 70, pct: 66.0, color: "var(--teal)" },
+      { label: "選地政者也選圖台", count: 70, pct: 64.2, color: "var(--blue)" },
+      { label: "選社宅者也選工程", count: 27, pct: 61.4, color: "var(--amber)" },
+      { label: "選社宅者也選地政", count: 24, pct: 54.5, color: "var(--teal)" }
+    ];
+
+    const combos = [
+      { label: "圖台 + 地政", count: 41 },
+      { label: "四個主題都選", count: 19 },
+      { label: "只選地政", count: 35 },
+      { label: "只選工程", count: 15 },
+      { label: "圖台 + 工程", count: 14 },
+      { label: "只選圖台", count: 13 },
+      { label: "圖台 + 地政 + 工程", count: 8 },
+      { label: "只選社宅", count: 8 },
+      { label: "圖台 + 工程 + 社宅", count: 5 },
+      { label: "圖台 + 社宅", count: 4 }
+    ];
+
+    const segmentTopics = [
+      { segment: "地政機關", size: 72, values: { LAND: 97.2, MAP: 51.4, ENG: 9.7, SOC: 9.7 } },
+      { segment: "公用事業/公股事業", size: 33, values: { LAND: 33.3, MAP: 60.6, ENG: 69.7, SOC: 21.2 } },
+      { segment: "其他政府機關", size: 33, values: { LAND: 45.5, MAP: 72.7, ENG: 48.5, SOC: 24.2 } },
+      { segment: "民間公司/公會", size: 20, values: { LAND: 50.0, MAP: 80.0, ENG: 75.0, SOC: 50.0 } },
+      { segment: "住宅/都發公部門", size: 10, values: { LAND: 10.0, MAP: 50.0, ENG: 10.0, SOC: 100.0 } },
+      { segment: "學研/研究單位", size: 6, values: { LAND: 33.3, MAP: 66.7, ENG: 50.0, SOC: 33.3 } }
+    ];
+
+    function pctText(value) {
+      return `${value.toFixed(1)}%`;
+    }
+
+    function renderTopicBars() {
+      const el = document.getElementById("topicBars");
+      el.innerHTML = topics.map(topic => `
+        <div class="bar-row">
+          <div class="bar-label">${topic.label}</div>
+          <div class="track"><div class="fill" style="--w:${topic.pct}%; --c:${topic.color};"></div></div>
+          <div class="bar-value">${topic.count} / ${pctText(topic.pct)}</div>
+        </div>
+      `).join("");
+    }
+
+    function polarToCartesian(cx, cy, r, angle) {
+      const rad = (angle - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function donutArc(cx, cy, r, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, r, endAngle);
+      const end = polarToCartesian(cx, cy, r, startAngle);
+      const largeArc = endAngle - startAngle <= 180 ? "0" : "1";
+      return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 0 ${end.x} ${end.y}`;
+    }
+
+    function renderDonut() {
+      const svg = document.getElementById("donut");
+      const legend = document.getElementById("segmentLegend");
+      let angle = 0;
+      const arcs = segments.map(seg => {
+        const sweep = seg.count / total * 360;
+        const path = donutArc(21, 21, 15.5, angle, angle + sweep);
+        angle += sweep;
+        return `<path d="${path}" fill="none" stroke="${seg.color}" stroke-width="8" stroke-linecap="butt"></path>`;
+      }).join("");
+      svg.innerHTML = `
+        <circle cx="21" cy="21" r="15.5" fill="none" stroke="#edf0eb" stroke-width="8"></circle>
+        ${arcs}
+        <text x="21" y="19.6" text-anchor="middle" font-size="5.8" font-weight="760" fill="#1f2933">174</text>
+        <text x="21" y="25" text-anchor="middle" font-size="2.8" fill="#667085">有效報名</text>
+      `;
+      legend.innerHTML = segments.map(seg => `
+        <div class="legend-row">
+          <span class="swatch" style="--c:${seg.color};"></span>
+          <span>${seg.label}</span>
+          <strong>${seg.count} / ${pctText(seg.count / total * 100)}</strong>
+        </div>
+      `).join("");
+    }
+
+    function renderPairMatrix() {
+      const order = ["LAND", "MAP", "ENG", "SOC"];
+      const labelByKey = Object.fromEntries(topics.map(topic => [topic.key, topic.label]));
+      const countByKey = Object.fromEntries(topics.map(topic => [topic.key, topic.count]));
+      const cells = ['<div class="head"></div>'];
+      order.forEach(key => cells.push(`<div class="head">${labelByKey[key]}</div>`));
+      order.forEach(row => {
+        cells.push(`<div class="rowhead">${labelByKey[row]}</div>`);
+        order.forEach(col => {
+          if (row === col) {
+            cells.push(`<div class="metric" data-level="low"><strong>${countByKey[row]}</strong><span class="muted">單題總數</span></div>`);
+          } else {
+            const count = pairCounts[row][col];
+            const pct = count / countByKey[row] * 100;
+            const level = pct >= 60 ? "high" : pct >= 40 ? "mid" : "low";
+            cells.push(`<div class="metric" data-level="${level}"><strong>${count}</strong><span class="muted">佔${labelByKey[row]} ${pctText(pct)}</span></div>`);
+          }
+        });
+      });
+      document.getElementById("pairMatrix").innerHTML = cells.join("");
+    }
+
+    function renderCombos() {
+      const max = Math.max(...combos.map(item => item.count));
+      document.getElementById("comboList").innerHTML = combos.map(item => `
+        <div class="combo-row">
+          <div class="combo-name">${item.label}</div>
+          <div class="combo-count">${item.count}</div>
+          <div class="mini-track"><span style="--w:${item.count / max * 100}%;"></span></div>
+        </div>
+      `).join("");
+    }
+
+    function renderConditional() {
+      document.getElementById("conditionalList").innerHTML = conditional.map(item => `
+        <div class="combo-row">
+          <div class="combo-name">${item.label}</div>
+          <div class="combo-count">${pctText(item.pct)}</div>
+          <div class="mini-track"><span style="--w:${item.pct}%; background:${item.color};"></span></div>
+        </div>
+      `).join("");
+    }
+
+    function renderSegmentTopicTable() {
+      const el = document.getElementById("segmentTopicTable");
+      const headers = topics.map(topic => `<th>${topic.label}</th>`).join("");
+      const rows = segmentTopics.map(row => {
+        const cells = topics.map(topic => {
+          const value = row.values[topic.key];
+          return `
+            <td>
+              <div class="cellbar">
+                <strong>${pctText(value)}</strong>
+                <div class="track"><div class="fill" style="--w:${value}%; --c:${topic.color};"></div></div>
+              </div>
+            </td>
+          `;
+        }).join("");
+        return `<tr><td><strong>${row.segment}</strong><br><span class="section-label">${row.size} 人</span></td>${cells}</tr>`;
+      }).join("");
+      el.innerHTML = `<thead><tr><th>單位類型</th>${headers}</tr></thead><tbody>${rows}</tbody>`;
+    }
+
+    renderTopicBars();
+    renderDonut();
+    renderPairMatrix();
+    renderCombos();
+    renderConditional();
+    renderSegmentTopicTable();
+  </script>
+</body>
+</html>
